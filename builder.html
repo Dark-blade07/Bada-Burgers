@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bada Burgers — Custom Drag & Drop Builder</title>
+  <style>
+    :root {
+      --bg-black: #0a0101;
+      --bg-crimson-core: #8f0b0e;
+      --panel-dark: rgba(18, 6, 5, 0.92);
+      --panel-elevated: rgba(30, 10, 9, 0.95);
+      --accent-yellow: #ffd60a;
+      --accent-orange: #f97316;
+      --ink-white: #ffffff;
+      --ink-muted: #e5d5d2;
+      --ink-black: #111111;
+      --border-subtle: rgba(255, 255, 255, 0.14);
+      --radius-card: 22px;
+      --radius-pill: 9999px;
+      --font-display: "Arial Black", "Impact", "Trebuchet MS", system-ui, sans-serif;
+      --font-ui: "SF Pro Display", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      min-height: 100svh;
+      background: radial-gradient(ellipse 68% 58% at 50% 42%, #b30d12 0%, #5c0407 48%, #0a0101 100%);
+      color: var(--ink-white);
+      font-family: var(--font-ui);
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Sticky Navbar */
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(10, 1, 1, 0.86);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner {
+      max-width: 1360px; margin: 0 auto;
+      padding: 12px clamp(16px, 3vw, 32px);
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .nav-left, .nav-right { display: flex; align-items: center; gap: 16px; }
+    .back-link {
+      color: var(--ink-muted); text-decoration: none; font-size: 0.9rem; font-weight: 700;
+      padding: 8px 14px; border-radius: var(--radius-pill); border: 1px solid var(--border-subtle);
+      transition: all 0.2s ease;
+    }
+    .back-link:hover { color: var(--accent-yellow); border-color: var(--accent-yellow); }
+    .brand-logo-img { height: 44px; width: auto; display: block; object-fit: contain; }
+    .brand-logo-fallback {
+      display: none; font-family: "Arial Rounded MT Bold", "Arial Black", sans-serif;
+      font-size: 1.35rem; font-weight: 900; font-style: italic;
+      background: linear-gradient(180deg, #ffea00 0%, #ff7a00 55%, #f95700 100%);
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .cart-trigger {
+      display: inline-flex; align-items: center; gap: 8px; min-height: 42px;
+      padding: 8px 18px; border-radius: var(--radius-pill); border: none;
+      background: var(--accent-yellow); color: var(--ink-black);
+      font-weight: 900; font-size: 0.9rem; cursor: pointer; font-variant-numeric: tabular-nums;
+      box-shadow: 0 6px 18px rgba(255, 214, 10, 0.3);
+    }
+    .cart-badge {
+      background: var(--ink-black); color: var(--accent-yellow);
+      border-radius: 999px; padding: 2px 8px; font-size: 0.78rem; font-weight: 900;
+    }
+
+    /* Main Container */
+    .main-wrap {
+      max-width: 1360px; width: 100%; margin: 0 auto;
+      padding: 24px clamp(16px, 3vw, 32px) 56px; flex: 1;
+    }
+    .page-header { text-align: center; margin-bottom: 24px; }
+    .page-header h1 {
+      font-family: var(--font-display); font-size: clamp(1.9rem, 4vw, 2.85rem);
+      text-transform: uppercase; color: var(--accent-yellow);
+      text-shadow: 0 4px 0 #701406, 0 10px 24px rgba(0, 0, 0, 0.65);
+    }
+    .page-header p { color: var(--ink-muted); font-size: 0.96rem; margin-top: 6px; }
+
+    /* Three-Column Builder */
+    .builder-grid {
+      display: grid; grid-template-columns: 320px minmax(0, 1fr) 320px;
+      gap: 20px; align-items: start;
+    }
+    .panel {
+      background: var(--panel-dark); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-card); padding: 20px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+    }
+    .panel-title {
+      font-family: var(--font-display); font-size: 1.05rem; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--accent-yellow); margin-bottom: 14px;
+    }
+
+    /* Pantry Tabs & Cards */
+    .cat-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .cat-tab {
+      flex: 1 1 auto; min-height: 36px; padding: 6px 10px; border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle); background: rgba(255, 255, 255, 0.05);
+      color: var(--ink-muted); font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .cat-tab.active, .cat-tab:hover {
+      background: var(--accent-yellow); color: var(--ink-black); border-color: var(--accent-yellow);
+    }
+
+    .pantry-list {
+      display: flex; flex-direction: column; gap: 10px;
+      max-height: 540px; overflow-y: auto; padding-right: 4px;
+    }
+    .ing-card {
+      display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px;
+      background: var(--panel-elevated); border: 1px solid var(--border-subtle);
+      cursor: grab; user-select: none; transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .ing-card:hover { transform: translateY(-2px); border-color: var(--accent-orange); }
+    .ing-icon {
+      width: 54px; height: 38px; flex-shrink: 0;
+      display: grid; place-items: center;
+    }
+    .ing-icon img {
+      max-width: 100%; max-height: 100%; object-fit: contain;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.45));
+    }
+    .ing-info { flex: 1; min-width: 0; }
+    .ing-name { font-size: 0.9rem; font-weight: 700; }
+    .ing-meta { font-size: 0.78rem; color: var(--ink-muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .ing-add-btn {
+      width: 34px; height: 34px; border-radius: 50%; border: none;
+      background: var(--accent-orange); color: var(--ink-white); font-size: 1.2rem; font-weight: 900;
+      cursor: pointer; display: grid; place-items: center; flex-shrink: 0;
+    }
+    .ing-add-btn:hover { background: var(--accent-yellow); color: var(--ink-black); }
+
+    /* Center Stage: Live Burger Plate */
+    .stage-panel {
+      display: flex; flex-direction: column; align-items: center; min-height: 540px;
+      background: radial-gradient(circle at 50% 45%, rgba(249, 115, 22, 0.18) 0%, rgba(18, 6, 5, 0.94) 68%);
+    }
+    .drop-zone {
+      flex: 1; width: 100%; min-height: 430px;
+      border: 2.5px dashed rgba(255, 255, 255, 0.22); border-radius: 20px;
+      padding: 28px 16px 24px; display: flex; flex-direction: column;
+      align-items: center; justify-content: flex-end; position: relative;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .drop-zone.drag-over {
+      border-color: var(--accent-yellow); background: rgba(255, 214, 10, 0.08);
+    }
+    .empty-hint {
+      position: absolute; top: 22%; left: 50%; transform: translateX(-50%);
+      text-align: center; color: var(--ink-muted); font-size: 0.95rem;
+      max-width: 28ch; pointer-events: none; line-height: 1.45;
+    }
+
+    /* Tightly overlapped percentage-based burger stack */
+    .burger-stack {
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: center;
+      width: 100%;
+      max-width: 310px;
+      position: relative;
+      z-index: 2;
+      padding-bottom: 6px;
+    }
+    .stack-layer {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      margin-bottom: -34%;
+      position: relative;
+      animation: dropIn 0.34s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+      cursor: pointer;
+    }
+    .stack-layer.bottom-bun-layer {
+      margin-bottom: -24%;
+      cursor: default;
+    }
+    .stack-layer.cheese-layer,
+    .stack-layer.sauce-layer {
+      margin-bottom: -42%;
+    }
+    .stack-layer.top-bun-drop {
+      margin-bottom: -28%;
+      animation: topBunDrop 0.58s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+      cursor: default;
+    }
+    .stack-layer img {
+      width: 100%; max-width: 300px; height: auto; display: block;
+      object-fit: contain;
+      filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.58));
+      pointer-events: none;
+    }
+    .stack-layer:hover img { filter: brightness(1.06) drop-shadow(0 10px 12px rgba(0, 0, 0, 0.58)); }
+
+    @keyframes dropIn {
+      from { opacity: 0; transform: translateY(-56px) scale(0.92); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes topBunDrop {
+      from { opacity: 0; transform: translateY(-160px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .board-plate {
+      width: min(92%, 360px); height: 22px; border-radius: 999px;
+      background: linear-gradient(180deg, #5b2814 0%, #2d1006 100%);
+      border-top: 2px solid rgba(255, 195, 120, 0.25);
+      box-shadow: 0 14px 28px rgba(0,0,0,0.68);
+      position: relative; z-index: 1;
+    }
+
+    .stage-actions {
+      width: 100%; display: flex; justify-content: center;
+      gap: 10px; margin-top: 16px; flex-wrap: wrap;
+    }
+    .btn-ghost {
+      min-height: 40px; padding: 8px 16px; border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle); background: rgba(255, 255, 255, 0.06);
+      color: var(--ink-white); font-size: 0.84rem; font-weight: 700; cursor: pointer;
+    }
+    .btn-ghost:hover { border-color: var(--accent-yellow); color: var(--accent-yellow); }
+    .btn-confirm {
+      min-height: 44px; padding: 10px 24px; border-radius: var(--radius-pill); border: none;
+      background: var(--accent-orange); color: var(--ink-white);
+      font-family: var(--font-display); font-size: 0.9rem; text-transform: uppercase;
+      cursor: pointer; box-shadow: 0 6px 18px rgba(249, 115, 22, 0.35);
+    }
+    .btn-confirm:hover { background: var(--accent-yellow); color: var(--ink-black); }
+    .btn-confirm:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Right Panel: Order Card */
+    .name-input {
+      width: 100%; padding: 10px 14px; border-radius: 14px;
+      border: 1.5px solid var(--border-subtle); background: rgba(10, 1, 1, 0.72);
+      color: var(--ink-white); font-size: 0.95rem; font-weight: 600; margin-bottom: 14px;
+    }
+    .layer-list {
+      display: flex; flex-direction: column; gap: 8px;
+      max-height: 250px; overflow-y: auto; margin-bottom: 16px;
+    }
+    .layer-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); font-size: 0.84rem;
+    }
+    .mini-btn {
+      width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--border-subtle);
+      background: rgba(0,0,0,0.35); color: var(--ink-white); cursor: pointer;
+    }
+    .mini-btn.remove:hover { background: #dc2626; border-color: #dc2626; }
+
+    .stats-box {
+      border-top: 1px solid var(--border-subtle); padding-top: 12px;
+      margin-bottom: 14px; font-variant-numeric: tabular-nums;
+    }
+    .stat-line { display: flex; justify-content: space-between; font-size: 0.9rem; color: var(--ink-muted); margin-bottom: 4px; }
+    .stat-line.total { font-size: 1.25rem; font-weight: 900; color: var(--accent-yellow); margin-top: 6px; }
+    .right-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+
+    .btn-primary-add {
+      width: 100%; min-height: 48px; padding: 12px 20px; border-radius: var(--radius-pill); border: none;
+      background: linear-gradient(180deg, #ffea00 0%, #ffb703 100%); color: var(--ink-black);
+      font-family: var(--font-display); font-size: 0.96rem; font-weight: 900; text-transform: uppercase;
+      cursor: pointer; box-shadow: 0 5px 0 #9c5700;
+    }
+    .btn-primary-add:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+
+    /* Presets Strip */
+    .presets-section { margin-top: 34px; }
+    .presets-section h2 {
+      font-family: var(--font-display); font-size: 1.35rem; text-transform: uppercase;
+      color: var(--accent-yellow); margin-bottom: 14px;
+    }
+    .presets-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+    .preset-card {
+      background: var(--panel-dark); border: 1px solid var(--border-subtle); border-radius: 18px;
+      padding: 16px; text-align: left; color: var(--ink-white); cursor: pointer;
+    }
+    .preset-card:hover { border-color: var(--accent-orange); }
+    .preset-card strong { display: block; color: var(--accent-yellow); margin-bottom: 6px; }
+    .preset-card span { font-size: 0.82rem; color: var(--ink-muted); }
+
+    /* Cart Drawer & Kitchen Ticket Modal */
+    .drawer-backdrop, .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); z-index: 60; display: none;
+    }
+    .drawer-backdrop.open { display: flex; justify-content: flex-end; }
+    .modal-backdrop.open { display: grid; place-items: center; padding: 16px; z-index: 80; }
+    .cart-drawer {
+      width: min(100%, 420px); height: 100%; background: #140605;
+      border-left: 1px solid var(--border-subtle); padding: 24px 20px; display: flex; flex-direction: column;
+    }
+    .drawer-header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--border-subtle); padding-bottom: 14px; margin-bottom: 14px;
+    }
+    .cart-items { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .cart-item-card { background: var(--panel-elevated); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 14px; }
+    .ticket-modal { width: min(100%, 420px); background: #fff8eb; color: #1c0d0b; border-radius: 22px; padding: 26px 24px; text-align: center; }
+
+    @media (max-width: 980px) { .builder-grid { grid-template-columns: 1fr; } .pantry-list { max-height: 280px; } }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="index.html" class="back-link">← Back</a>
+        <a href="index.html" class="brand-logo" aria-label="Bada Burgers Home">
+          <img src="bada-burgers-logo.png" alt="Bada Burgers" class="brand-logo-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';" />
+          <span class="brand-logo-fallback">Bada Burgers</span>
+        </a>
+      </div>
+      <div class="nav-right">
+        <button type="button" class="cart-trigger" id="open-cart-btn">
+          <span>Cart</span>
+          <span class="cart-badge" id="nav-cart-count">0</span>
+          <span id="nav-cart-total">₹0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrap" id="builder">
+    <div class="page-header">
+      <h1>Build Your Stack</h1>
+      <p>Start with an empty bottom bun—drag or click real layers to stack, then <strong>Confirm</strong> to drop the top bun!</p>
+    </div>
+
+    <section class="builder-grid">
+      <!-- Left: Ingredient Pantry -->
+      <aside class="panel">
+        <div class="panel-title">Ingredient Pantry</div>
+        <div class="cat-tabs" id="cat-tabs"></div>
+        <div class="pantry-list" id="pantry-list"></div>
+      </aside>
+
+      <!-- Center: Live Burger Plate -->
+      <section class="panel stage-panel">
+        <div class="drop-zone" id="drop-zone">
+          <div class="empty-hint" id="empty-hint">
+            Empty bottom bun ready.<br />Drag a patty, cheese, veggie, or sauce to start building!
+          </div>
+          <div class="burger-stack" id="burger-stack"></div>
+          <div class="board-plate"></div>
+        </div>
+
+        <div class="stage-actions">
+          <button type="button" class="btn-confirm" id="confirm-build-btn" disabled>Confirm &amp; Add Top Bun</button>
+          <button type="button" class="btn-ghost" id="edit-again-btn" style="display:none;">Re-open Burger to Edit</button>
+        </div>
+      </section>
+
+      <!-- Right: Order Summary -->
+      <aside class="panel">
+        <div class="panel-title">Your Creation</div>
+        <input type="text" id="burger-name-input" class="name-input" value="My Custom Bada Burger" placeholder="Name your burger..." />
+        <div class="layer-list" id="layer-list"></div>
+
+        <div class="stats-box" aria-live="polite">
+          <div class="stat-line"><span>Base Bun</span><strong>Toasted Brioche</strong></div>
+          <div class="stat-line"><span>Est. Calories</span><strong id="summary-cal">150 cal</strong></div>
+          <div class="stat-line total"><span>Total</span><span id="summary-price">₹49</span></div>
+        </div>
+
+        <div class="right-actions">
+          <button type="button" class="btn-ghost" id="undo-btn">Undo</button>
+          <button type="button" class="btn-ghost" id="reset-btn">Reset</button>
+        </div>
+        <button type="button" class="btn-ghost" id="random-btn" style="width:100%;margin-bottom:10px;">Randomize Stack</button>
+        <button type="button" class="btn-primary-add" id="add-to-cart-btn" disabled>Confirm Burger First</button>
+      </aside>
+    </section>
+
+    <section class="presets-section" id="presets">
+      <h2>Quick-Start Presets</h2>
+      <div class="presets-grid" id="presets-grid"></div>
+    </section>
+  </main>
+
+  <!-- Cart Drawer -->
+  <div class="drawer-backdrop" id="cart-backdrop">
+    <div class="cart-drawer">
+      <div class="drawer-header">
+        <h2 style="font-family:var(--font-display);color:var(--accent-yellow);">Your Cart</h2>
+        <button type="button" class="btn-ghost" id="close-cart-btn">Close</button>
+      </div>
+      <div class="cart-items" id="cart-items"></div>
+      <div class="stats-box" style="margin-top:12px;">
+        <div class="stat-line"><span>Subtotal</span><span id="cart-subtotal">₹0</span></div>
+        <div class="stat-line"><span>GST (5%)</span><span id="cart-tax">₹0</span></div>
+        <div class="stat-line total"><span>Grand Total</span><span id="cart-grand-total">₹0</span></div>
+      </div>
+      <button type="button" class="btn-primary-add" id="place-order-btn">Place Order</button>
+    </div>
+  </div>
+
+  <!-- Kitchen Ticket Modal -->
+  <div class="modal-backdrop" id="ticket-backdrop">
+    <div class="ticket-modal">
+      <h2 style="font-family:var(--font-display);color:#8f0b0e;">Order Confirmed!</h2>
+      <div id="ticket-id" style="font-weight:800;color:#6b3917;margin:6px 0 14px;">TICKET #BB-0000</div>
+      <div id="ticket-summary" style="text-align:left;background:#f5e6cf;border-radius:14px;padding:12px;margin-bottom:18px;font-size:0.85rem;"></div>
+      <button type="button" class="btn-primary-add" id="close-ticket-btn">Start New Order</button>
+    </div>
+  </div>
+
+  <script>
+    // Pricing in Indian Rupees (₹)
+    const BOTTOM_BUN = { id: "bun-bottom", name: "Toasted Brioche Bun", price: 49, cal: 150, img: "bootmbun.png" };
+    const TOP_BUN_IMG = "topbun.png";
+
+    const INGREDIENTS = [
+      { id: "patty-beef", cat: "Patties", name: "Beef Smash Patty", price: 129, cal: 290, img: "beefsmashpatty.png", cls: "" },
+      { id: "patty-chicken", cat: "Patties", name: "Fried Chicken Fillet", price: 149, cal: 320, img: "friedchickenfillet.png", cls: "" },
+      { id: "cheese-cheddar", cat: "Cheese", name: "Melted Cheddar", price: 35, cal: 110, img: "orangecheddarcheese.png", cls: "cheese-layer" },
+      { id: "veg-lettuce", cat: "Veggies", name: "Green Leaf Lettuce", price: 20, cal: 10, img: "greenleaflettuce.png", cls: "" },
+      { id: "veg-tomato", cat: "Veggies", name: "Tomato Slices", price: 25, cal: 15, img: "tomatoslices.png", cls: "" },
+      { id: "veg-pickles", cat: "Veggies", name: "Pickles & Jalapeños", price: 25, cal: 15, img: "pickles.png", cls: "" },
+      { id: "sauce-orange", cat: "Sauces", name: "House Burger Sauce", price: 20, cal: 90, img: "orangeburgersauce.png", cls: "sauce-layer" }
+    ];
+
+    const PRESETS = [
+      {
+        name: "Classic Smash",
+        layers: ["sauce-orange", "patty-beef", "cheese-cheddar", "veg-tomato", "veg-lettuce"],
+        desc: "House sauce, beef smash patty, melted cheddar, tomato slices, crisp lettuce."
+      },
+      {
+        name: "Double Bada Tower",
+        layers: ["sauce-orange", "patty-beef", "cheese-cheddar", "patty-beef", "cheese-cheddar", "veg-pickles", "veg-lettuce"],
+        desc: "Double beef smash, double melted cheddar, pickles & jalapeños, house sauce."
+      },
+      {
+        name: "Spicy Crispy Chicken",
+        layers: ["sauce-orange", "patty-chicken", "cheese-cheddar", "veg-pickles", "veg-tomato", "veg-lettuce"],
+        desc: "Fried chicken fillet, melted cheddar, pickles & jalapeños, tomato, lettuce."
+      }
+    ];
+
+    const CATEGORIES = ["Patties", "Cheese", "Veggies", "Sauces"];
+    const byId = (id) => INGREDIENTS.find((i) => i.id === id);
+    const formatINR = (amount) => `₹${Math.round(amount)}`;
+
+    let activeCat = "Patties";
+    let stack = [];
+    let isConfirmed = false;
+    let cart = [];
+
+    // Pre-fill burger name if passed from index.html (?name=...)
+    const urlName = new URLSearchParams(window.location.search).get("name");
+    if (urlName) {
+      document.getElementById("burger-name-input").value = urlName;
+    }
+
+    function renderTabs() {
+      const tabsEl = document.getElementById("cat-tabs");
+      tabsEl.innerHTML = CATEGORIES.map((c) => `<button type="button" class="cat-tab ${c === activeCat ? "active" : ""}" data-cat="${c}">${c}</button>`).join("");
+      tabsEl.querySelectorAll(".cat-tab").forEach((b) => b.addEventListener("click", () => {
+        activeCat = b.dataset.cat; renderTabs(); renderPantry();
+      }));
+    }
+
+    function renderPantry() {
+      const list = document.getElementById("pantry-list");
+      list.innerHTML = INGREDIENTS.filter((i) => i.cat === activeCat).map((item) => `
+        <div class="ing-card" draggable="true" data-id="${item.id}">
+          <div class="ing-icon"><img src="${item.img}" alt="${item.name}" /></div>
+          <div class="ing-info">
+            <div class="ing-name">${item.name}</div>
+            <div class="ing-meta">${formatINR(item.price)} · ${item.cal} cal</div>
+          </div>
+          <button type="button" class="ing-add-btn" data-add="${item.id}" aria-label="Add ${item.name}">+</button>
+        </div>
+      `).join("");
+
+      list.querySelectorAll(".ing-card").forEach((card) => {
+        card.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", card.dataset.id));
+        card.addEventListener("click", (e) => { if (!e.target.closest(".ing-add-btn")) addIngredient(card.dataset.id); });
+      });
+      list.querySelectorAll(".ing-add-btn").forEach((b) => b.addEventListener("click", () => addIngredient(b.dataset.add)));
+    }
+
+    function addIngredient(id) {
+      if (!byId(id)) return;
+      isConfirmed = false;
+      stack.push(id);
+      renderBuilder();
+    }
+
+    function calcTotals() {
+      let price = BOTTOM_BUN.price, cal = BOTTOM_BUN.cal;
+      stack.forEach((id) => { const i = byId(id); price += i.price; cal += i.cal; });
+      return { price, cal };
+    }
+
+    function renderBuilder() {
+      document.getElementById("empty-hint").style.display = stack.length === 0 ? "block" : "none";
+
+      let html = `<div class="stack-layer bottom-bun-layer" style="z-index:1;"><img src="${BOTTOM_BUN.img}" alt="Bottom Bun" /></div>`;
+      stack.forEach((id, idx) => {
+        const item = byId(id);
+        html += `<div class="stack-layer ${item.cls}" data-idx="${idx}" style="z-index:${idx + 2};" title="Click to remove ${item.name}"><img src="${item.img}" alt="${item.name}" /></div>`;
+      });
+      if (isConfirmed) {
+        html += `<div class="stack-layer top-bun-drop" style="z-index:${stack.length + 3};"><img src="${TOP_BUN_IMG}" alt="Top Bun" /></div>`;
+      }
+      document.getElementById("burger-stack").innerHTML = html;
+
+      document.querySelectorAll("#burger-stack [data-idx]").forEach((el) => {
+        el.addEventListener("click", () => {
+          if (!isConfirmed) { stack.splice(Number(el.dataset.idx), 1); renderBuilder(); }
+        });
+      });
+
+      const listEl = document.getElementById("layer-list");
+      listEl.innerHTML = stack.map((id, idx) => {
+        const item = byId(id);
+        return `<div class="layer-row"><span>${item.name}</span><div><button class="mini-btn" data-up="${idx}">↑</button> <button class="mini-btn" data-down="${idx}">↓</button> <button class="mini-btn remove" data-del="${idx}">×</button></div></div>`;
+      }).join("") || `<div style="color:var(--ink-muted);font-size:0.84rem;text-align:center;padding:8px;">Bottom bun is empty. Add ingredients!</div>`;
+
+      listEl.querySelectorAll("[data-up]").forEach((b) => b.onclick = () => { const i = +b.dataset.up; if (i < stack.length - 1) { [stack[i], stack[i + 1]] = [stack[i + 1], stack[i]]; renderBuilder(); } });
+      listEl.querySelectorAll("[data-down]").forEach((b) => b.onclick = () => { const i = +b.dataset.down; if (i > 0) { [stack[i], stack[i - 1]] = [stack[i - 1], stack[i]]; renderBuilder(); } });
+      listEl.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => { isConfirmed = false; stack.splice(+b.dataset.del, 1); renderBuilder(); });
+
+      const t = calcTotals();
+      document.getElementById("summary-cal").textContent = `${t.cal} cal`;
+      document.getElementById("summary-price").textContent = formatINR(t.price);
+
+      const confirmBtn = document.getElementById("confirm-build-btn");
+      const editBtn = document.getElementById("edit-again-btn");
+      const cartBtn = document.getElementById("add-to-cart-btn");
+
+      confirmBtn.disabled = stack.length === 0 || isConfirmed;
+      confirmBtn.style.display = isConfirmed ? "none" : "inline-flex";
+      editBtn.style.display = isConfirmed ? "inline-flex" : "none";
+      cartBtn.disabled = !isConfirmed;
+      cartBtn.textContent = isConfirmed ? "Add to Cart" : "Confirm Burger First";
+    }
+
+    const dropZone = document.getElementById("drop-zone");
+    dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("drag-over"); });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("drag-over"));
+    dropZone.addEventListener("drop", (e) => { e.preventDefault(); dropZone.classList.remove("drag-over"); const id = e.dataTransfer.getData("text/plain"); if (id) addIngredient(id); });
+
+    document.getElementById("confirm-build-btn").onclick = () => { if (stack.length > 0) { isConfirmed = true; renderBuilder(); } };
+    document.getElementById("edit-again-btn").onclick = () => { isConfirmed = false; renderBuilder(); };
+    document.getElementById("undo-btn").onclick = () => { isConfirmed = false; stack.pop(); renderBuilder(); };
+    document.getElementById("reset-btn").onclick = () => { isConfirmed = false; stack = []; renderBuilder(); };
+    document.getElementById("random-btn").onclick = () => {
+      const pick = (c) => {
+        const arr = INGREDIENTS.filter((i) => i.cat === c);
+        return arr[Math.floor(Math.random() * arr.length)].id;
+      };
+      stack = [pick("Sauces"), pick("Patties"), pick("Cheese"), pick("Veggies")];
+      isConfirmed = false;
+      renderBuilder();
+    };
+
+    document.getElementById("presets-grid").innerHTML = PRESETS.map((p, i) => `<button class="preset-card" data-p="${i}"><strong>${p.name}</strong><span>${p.desc}</span></button>`).join("");
+    document.querySelectorAll("[data-p]").forEach((b) => b.onclick = () => {
+      const p = PRESETS[+b.dataset.p];
+      stack = [...p.layers]; isConfirmed = false;
+      document.getElementById("burger-name-input").value = p.name;
+      renderBuilder(); window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    function updateCartUI() {
+      const count = cart.reduce((s, x) => s + x.qty, 0);
+      const sub = cart.reduce((s, x) => s + x.unitPrice * x.qty, 0);
+      const tax = Math.round(sub * 0.05);
+      const grand = sub + tax;
+      document.getElementById("nav-cart-count").textContent = count;
+      document.getElementById("nav-cart-total").textContent = formatINR(grand);
+      document.getElementById("cart-subtotal").textContent = formatINR(sub);
+      document.getElementById("cart-tax").textContent = formatINR(tax);
+      document.getElementById("cart-grand-total").textContent = formatINR(grand);
+      document.getElementById("cart-items").innerHTML = cart.map((x) => `
+        <div class="cart-item-card">
+          <div style="display:flex;justify-content:space-between;font-weight:800;"><span>${x.qty}x ${x.name}</span><span>${formatINR(x.unitPrice * x.qty)}</span></div>
+          <div style="font-size:0.78rem;color:var(--ink-muted);margin-top:4px;">${x.stackText}</div>
+        </div>
+      `).join("") || `<p style="color:var(--ink-muted);text-align:center;margin-top:20px;">Your cart is empty.</p>`;
+    }
+
+    document.getElementById("add-to-cart-btn").onclick = () => {
+      if (!isConfirmed) return;
+      const t = calcTotals();
+      const name = document.getElementById("burger-name-input").value.trim() || "Custom Bada Burger";
+      const stackText = [BOTTOM_BUN.name, ...stack.map((id) => byId(id).name)].join(", ");
+      cart.push({ name, unitPrice: t.price, stackText, qty: 1 });
+      updateCartUI();
+      document.getElementById("cart-backdrop").classList.add("open");
+    };
+
+    document.getElementById("open-cart-btn").onclick = () => document.getElementById("cart-backdrop").classList.add("open");
+    document.getElementById("close-cart-btn").onclick = () => document.getElementById("cart-backdrop").classList.remove("open");
+    document.getElementById("place-order-btn").onclick = () => {
+      if (!cart.length) return;
+      document.getElementById("ticket-id").textContent = `TICKET #BB-${Math.floor(1000 + Math.random() * 9000)}`;
+      document.getElementById("ticket-summary").innerHTML = cart.map((c) => `<div><strong>${c.qty}x ${c.name}</strong> — ${formatINR(c.unitPrice * c.qty)}<br>${c.stackText}</div>`).join("<hr style='margin:8px 0;opacity:0.2;'>");
+      document.getElementById("cart-backdrop").classList.remove("open");
+      document.getElementById("ticket-backdrop").classList.add("open");
+    };
+    document.getElementById("close-ticket-btn").onclick = () => {
+      cart = []; stack = []; isConfirmed = false; updateCartUI(); renderBuilder();
+      document.getElementById("ticket-backdrop").classList.remove("open");
+    };
+
+    renderTabs(); renderPantry(); renderBuilder(); updateCartUI();
+  </script>
+</body>
+</html>
