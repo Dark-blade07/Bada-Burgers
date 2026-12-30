@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bada Burgers — Billing &amp; Checkout</title>
+  <link rel="stylesheet" href="css/checkout.css" />
+</head>
+<body>
+  <div class="bg-cross-grid top-right" aria-hidden="true">
+    <span>×</span><span>×</span><span>×</span><span>×</span>
+    <span>×</span><span>×</span><span>×</span><span>×</span>
+  </div>
+  <div class="bg-cross-grid bottom-left" aria-hidden="true">
+    <span>×</span><span>×</span><span>×</span><span>×</span>
+    <span>×</span><span>×</span><span>×</span><span>×</span>
+  </div>
+
+  <!-- Sticky Navbar -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <button type="button" class="back-link" id="nav-edit-btn">← Edit Burger</button>
+        <a href="index.html" class="brand-logo" aria-label="Bada Burgers Home">
+          <img
+            src="bada-burgers-logo.png"
+            alt="Bada Burgers"
+            class="brand-logo-img"
+          />
+          <span class="brand-logo-fallback">Bada Burgers</span>
+        </a>
+      </div>
+
+      <div class="step-pills" aria-label="Checkout progress">
+        <span class="step-pill done" id="step-build">✓ 1. Build</span>
+        <span class="step-sep">›</span>
+        <span class="step-pill active" id="step-checkout">2. Checkout</span>
+        <span class="step-sep">›</span>
+        <span class="step-pill" id="step-confirmed">3. Confirmed</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- Empty State (if visited with no custom burger) -->
+    <section id="empty-state-view" class="panel centered-card empty-state hidden">
+      <img src="bootmbun.png" alt="Empty brioche bun" />
+      <h2>Your Burger Tray Is Empty</h2>
+      <p>Build your custom Bada Burger first—pick your patties, cheeses, veggies, and sauces, then hit <strong>Confirm Burger</strong> to check out.</p>
+      <a href="builder.html" class="btn-primary-cta btn-cta-centered">Build Your Burger →</a>
+    </section>
+
+    <!-- Active Checkout View -->
+    <section id="checkout-view" class="hidden">
+      <div class="page-header">
+        <h1>Billing &amp; Checkout</h1>
+        <p>Review your custom stack, enter delivery details, and choose how you'd like to pay.</p>
+      </div>
+
+      <div class="checkout-grid">
+        <!-- Left Column: Billing Details & Payment Options -->
+        <form id="checkout-form" class="left-col" novalidate>
+          <!-- Billing & Delivery Details -->
+          <section class="panel" aria-labelledby="billing-heading">
+            <div class="panel-header-row">
+              <h2 class="panel-title" id="billing-heading">Billing &amp; Delivery Details</h2>
+              <span class="panel-badge">Fresh Delivery</span>
+            </div>
+
+            <div class="form-alert" id="form-alert" role="alert"></div>
+
+            <div class="form-grid">
+              <div class="form-group full">
+                <label class="form-label" for="full-name">
+                  <span>Full Name <span class="req-star">*</span></span>
+                </label>
+                <input
+                  type="text"
+                  id="full-name"
+                  name="fullName"
+                  class="field-input"
+                  placeholder="e.g. Aarav Sharma"
+                  autocomplete="name"
+                  required
+                />
+                <span class="field-error" id="err-full-name"></span>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="phone">
+                  <span>Phone Number <span class="req-star">*</span></span>
+                </label>
+                <input
+                  type="tel"
+                  id="phone"
+                  name="phone"
+                  class="field-input"
+                  placeholder="e.g. 98765 43210"
+                  autocomplete="tel"
+                  required
+                />
+                <span class="field-error" id="err-phone"></span>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="email">
+                  <span>Email Address <span class="req-star">*</span></span>
+                </label>
+                <input
+                  type="email"
+                  id="email"
+                  name="email"
+                  class="field-input"
+                  placeholder="e.g. aarav@example.com"
+                  autocomplete="email"
+                  required
+                />
+                <span class="field-error" id="err-email"></span>
+              </div>
+
+              <div class="form-group full">
+                <label class="form-label" for="address">
+                  <span>Delivery Address <span class="req-star">*</span></span>
+                </label>
+                <textarea
+                  id="address"
+                  name="address"
+                  class="field-textarea"
+                  placeholder="Flat / House No., Street, Area, Landmark, City &amp; PIN Code"
+                  autocomplete="street-address"
+                  required
+                ></textarea>
+                <span class="field-error" id="err-address"></span>
+              </div>
+
+              <div class="form-group full">
+                <label class="form-label" for="instructions">
+                  <span>Additional Delivery Instructions</span>
+                  <span class="opt-tag">Optional</span>
+                </label>
+                <input
+                  type="text"
+                  id="instructions"
+                  name="instructions"
+                  class="field-input"
+                  placeholder="e.g. Call on arrival, leave at gate, extra tissues"
+                />
+              </div>
+            </div>
+          </section>
+
+          <!-- Payment Options -->
+          <section class="panel" aria-labelledby="payment-heading">
+            <div class="panel-header-row">
+              <h2 class="panel-title" id="payment-heading">Payment Options</h2>
+              <span class="panel-badge">Mock Checkout</span>
+            </div>
+
+            <div class="mock-notice" role="note">
+              <svg class="mock-notice-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="16" x2="12" y2="12"></line>
+                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+              </svg>
+              <div>
+                <strong>Demo / Mock Checkout:</strong> No live payment gateway is configured. Submitting this form simulates order confirmation and <strong>does not charge any real payment</strong>.
+              </div>
+            </div>
+
+            <div class="payment-options" role="radiogroup" aria-label="Choose a payment method">
+              <!-- UPI -->
+              <div class="payment-card selected" data-method="upi">
+                <label class="payment-header">
+                  <input type="radio" class="payment-radio" name="paymentMethod" value="upi" checked />
+                  <span class="payment-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                      <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                    </svg>
+                  </span>
+                  <span class="payment-meta">
+                    <span class="payment-title">UPI</span>
+                    <span class="payment-sub">Instant payment via Google Pay, PhonePe, Paytm or UPI ID</span>
+                  </span>
+                  <span class="payment-tag">Fastest</span>
+                </label>
+
+                <div class="payment-body">
+                  <div class="payment-body-inner">
+                    <div class="upi-apps" aria-label="Select UPI app handle">
+                      <button type="button" class="upi-app-chip active" data-upi-handle="@okaxis">Google Pay</button>
+                      <button type="button" class="upi-app-chip" data-upi-handle="@ybl">PhonePe</button>
+                      <button type="button" class="upi-app-chip" data-upi-handle="@paytm">Paytm</button>
+                      <button type="button" class="upi-app-chip" data-upi-handle="@upi">BHIM UPI</button>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="upi-id">
+                        <span>UPI ID <span class="req-star">*</span></span>
+                      </label>
+                      <input
+                        type="text"
+                        id="upi-id"
+                        class="field-input"
+                        placeholder="yourname@okaxis"
+                        autocomplete="off"
+                      />
+                      <span class="field-error" id="err-upi-id"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Credit / Debit Card -->
+              <div class="payment-card" data-method="card">
+                <label class="payment-header">
+                  <input type="radio" class="payment-radio" name="paymentMethod" value="card" />
+                  <span class="payment-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                      <line x1="2" y1="10" x2="22" y2="10"></line>
+                    </svg>
+                  </span>
+                  <span class="payment-meta">
+                    <span class="payment-title">Credit / Debit Card</span>
+                    <span class="payment-sub">Visa, Mastercard, RuPay (simulated checkout)</span>
+                  </span>
+                  <span class="payment-tag">Card</span>
+                </label>
+
+                <div class="payment-body">
+                  <div class="payment-body-inner">
+                    <div class="form-grid">
+                      <div class="form-group full">
+                        <label class="form-label" for="card-name">
+                          <span>Name on Card <span class="req-star">*</span></span>
+                        </label>
+                        <input type="text" id="card-name" class="field-input" placeholder="e.g. AARAV SHARMA" autocomplete="off" />
+                        <span class="field-error" id="err-card-name"></span>
+                      </div>
+
+                      <div class="form-group full">
+                        <label class="form-label" for="card-number">
+                          <span>Card Number <span class="req-star">*</span></span>
+                        </label>
+                        <input
+                          type="text"
+                          id="card-number"
+                          class="field-input"
+                          inputmode="numeric"
+                          maxlength="19"
+                          placeholder="4242 4242 4242 4242"
+                          autocomplete="off"
+                        />
+                        <span class="field-error" id="err-card-number"></span>
+                      </div>
+
+                      <div class="form-group">
+                        <label class="form-label" for="card-expiry">
+                          <span>Expiry (MM/YY) <span class="req-star">*</span></span>
+                        </label>
+                        <input
+                          type="text"
+                          id="card-expiry"
+                          class="field-input"
+                          inputmode="numeric"
+                          maxlength="5"
+                          placeholder="12/28"
+                          autocomplete="off"
+                        />
+                        <span class="field-error" id="err-card-expiry"></span>
+                      </div>
+
+                      <div class="form-group">
+                        <label class="form-label" for="card-cvv">
+                          <span>CVV <span class="req-star">*</span></span>
+                        </label>
+                        <input
+                          type="password"
+                          id="card-cvv"
+                          class="field-input"
+                          inputmode="numeric"
+                          maxlength="4"
+                          placeholder="•••"
+                          autocomplete="off"
+                        />
+                        <span class="field-error" id="err-card-cvv"></span>
+                      </div>
+                    </div>
+                    <p class="demo-field-hint">Card inputs are validated locally for mock checkout only and are never saved or charged.</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Cash on Delivery -->
+              <div class="payment-card" data-method="cod">
+                <label class="payment-header">
+                  <input type="radio" class="payment-radio" name="paymentMethod" value="cod" />
+                  <span class="payment-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+                      <circle cx="12" cy="12" r="2.5"></circle>
+                      <path d="M6 12h.01M18 12h.01"></path>
+                    </svg>
+                  </span>
+                  <span class="payment-meta">
+                    <span class="payment-title">Cash on Delivery</span>
+                    <span class="payment-sub">Pay in cash or scan QR at your doorstep</span>
+                  </span>
+                  <span class="payment-tag">No Advance</span>
+                </label>
+
+                <div class="payment-body">
+                  <div class="payment-body-inner">
+                    <div class="cod-info-box">
+                      Keep <strong id="cod-payable-amount">₹0</strong> ready at delivery. Our delivery partner accepts cash or doorstep UPI scan.
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="submit-wrap">
+              <button type="submit" class="btn-primary-cta" id="place-order-submit">
+                <span id="place-order-label">PLACE ORDER</span>
+              </button>
+            </div>
+          </section>
+        </form>
+
+        <!-- Right Column: Sticky Order Summary -->
+        <aside class="right-col">
+          <section class="panel" aria-labelledby="summary-heading">
+            <div class="panel-header-row">
+              <h2 class="panel-title" id="summary-heading">Order Summary</h2>
+              <button type="button" class="btn-edit-burger" id="edit-burger-btn">✎ Edit Burger</button>
+            </div>
+
+            <!-- Live Preview of Actual Customized Burger -->
+            <div class="burger-preview-stage">
+              <div class="burger-stack" id="preview-burger-stack" aria-label="Preview of your custom burger"></div>
+              <div class="board-plate"></div>
+
+              <div class="burger-meta-bar">
+                <div>
+                  <div class="burger-title-name" id="summary-burger-name">My Custom Bada Burger</div>
+                  <div class="burger-sub-meta" id="summary-burger-meta">0 layers · 0 cal</div>
+                </div>
+                <div class="qty-stepper" aria-label="Burger quantity">
+                  <button type="button" class="qty-btn" id="qty-dec" aria-label="Decrease quantity">−</button>
+                  <span class="qty-val" id="qty-val">1</span>
+                  <button type="button" class="qty-btn" id="qty-inc" aria-label="Increase quantity">+</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Selected Ingredients with Prices & Quantities -->
+            <div class="section-micro-title">Selected Ingredients &amp; Pricing</div>
+            <div class="ingredient-list" id="summary-ingredient-list"></div>
+
+            <!-- Additional Cart Items (shown only when checking out multi-burger cart) -->
+            <div class="extra-cart-box hidden" id="extra-cart-box">
+              <div class="section-micro-title accent">Also in Your Cart</div>
+              <div id="extra-cart-list"></div>
+            </div>
+
+            <!-- Promo Code & Offers -->
+            <div class="promo-box">
+              <div class="section-micro-title">Discounts &amp; Promo Code</div>
+              <div class="promo-row">
+                <input type="text" id="promo-input" class="promo-input" placeholder="Enter code (e.g. BADA10)" aria-label="Promo code" />
+                <button type="button" class="promo-btn" id="apply-promo-btn">Apply</button>
+              </div>
+              <div class="promo-chips">
+                <button type="button" class="promo-chip" data-code="BADA10">BADA10 · 10% Off</button>
+                <button type="button" class="promo-chip" data-code="BADA50">BADA50 · ₹50 Off</button>
+                <button type="button" class="promo-chip" data-code="FREEDEL">FREEDEL · Free Delivery</button>
+              </div>
+              <div class="promo-feedback" id="promo-feedback" aria-live="polite"></div>
+            </div>
+
+            <!-- Automatic Dynamic Bill Calculation -->
+            <div class="bill-box" aria-live="polite">
+              <div class="bill-line">
+                <span>Subtotal</span>
+                <strong id="bill-subtotal">₹0</strong>
+              </div>
+              <div class="bill-line" id="bill-discount-row">
+                <span id="bill-discount-label">Discount</span>
+                <strong id="bill-discount">−₹0</strong>
+              </div>
+              <div class="bill-line">
+                <span id="bill-tax-label">Taxes (GST 5%)</span>
+                <strong id="bill-tax">₹0</strong>
+              </div>
+              <div class="bill-line">
+                <span>Delivery Charges</span>
+                <strong id="bill-delivery">₹0</strong>
+              </div>
+              <div class="bill-sub-note" id="bill-delivery-note"></div>
+
+              <div class="bill-total">
+                <span>Final Payable</span>
+                <span id="bill-grand-total">₹0</span>
+              </div>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Order Confirmation Screen -->
+    <section id="confirmation-view" class="panel confirmation-shell hidden" aria-live="polite">
+      <div class="confirm-hero">
+        <div class="confirm-check" aria-hidden="true">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+        <h2>Order Confirmed!</h2>
+        <div class="order-id-pill" id="confirm-order-id">ORDER #BB-2026-000000</div>
+        <div class="confirm-meta-strip">
+          <span id="confirm-timestamp">Placed just now</span>
+          <span>•</span>
+          <span>Est. Delivery: <strong>25–35 mins</strong></span>
+        </div>
+      </div>
+
+      <div class="mock-notice mock-notice-lg">
+        <svg class="mock-notice-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="16" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </svg>
+        <div id="confirm-mock-note">
+          <strong>Mock Checkout Completed:</strong> Your order summary has been generated locally for demonstration. No real payment was processed or charged.
+        </div>
+      </div>
+
+      <div class="confirm-grid">
+        <!-- Left: Customized Burger & Ingredients -->
+        <div class="confirm-box">
+          <h3>Your Custom Burger</h3>
+          <div class="burger-preview-stage compact">
+            <div class="burger-stack mini" id="confirm-burger-stack"></div>
+            <div class="board-plate mini"></div>
+            <div class="confirm-burger-caption">
+              <div class="burger-title-name" id="confirm-burger-title"></div>
+              <div class="burger-sub-meta" id="confirm-burger-sub"></div>
+            </div>
+          </div>
+          <div class="ingredient-list confirm-list" id="confirm-ingredient-list"></div>
+        </div>
+
+        <!-- Right: Billing, Payment & Final Receipt -->
+        <div class="confirm-box receipt-box">
+          <div>
+            <h3>Delivery &amp; Payment</h3>
+            <dl class="detail-kv" id="confirm-customer-details"></dl>
+          </div>
+          <div class="bill-box" id="confirm-bill-box"></div>
+        </div>
+      </div>
+
+      <div class="confirm-actions">
+        <button type="button" class="btn-primary-cta btn-cta-compact" id="build-another-btn">Build Another Burger</button>
+        <button type="button" class="btn-ghost" id="print-receipt-btn">Print Receipt</button>
+        <a href="index.html" class="btn-ghost" id="back-home-btn">Back to Home</a>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/burger-store.js"></script>
+  <script src="js/checkout.js"></script>
+</body>
+</html>
